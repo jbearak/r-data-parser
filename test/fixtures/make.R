@@ -68,6 +68,8 @@ saveRDS(structure(list(matrix(1:4, 2)), class = as.character(1:2)), "class_of_nu
 # A decimal mark, of which R warns
 suppressWarnings(options(OutDec = "$&"))
 saveRDS(as.character(c(1.5, -2.25)), "mark.rds", ascii = TRUE, compress = FALSE)
+suppressWarnings(options(OutDec = "\u20ac\u20ac\u20ac\u20ac"))
+saveRDS(as.character(c(1.5, -2.25)), "wide_mark.rds")
 options(OutDec = ".")
 saveRDS(data.frame(), "empty.rds")
 

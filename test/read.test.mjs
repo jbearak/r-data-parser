@@ -96,7 +96,9 @@ test('reads a class whose names R left as numbers', () => {
     // As any list with a class, it is no list of tables.
     assert.deepEqual(classesOf(read('tables')), ['1', '2']);
     assert.equal(read('tables').values.length, 0);
-    // However many it says it has
+    // However many it has
+    const many = new Map([['class', { type: 'character', values: Array(2_000_000).fill('a') }]]);
+    assert.equal(classesOf({ type: 'null', attributes: many }).length, 1000);
     const numbers = { type: 'sequence', of: 'integer', length: 2 ** 40, start: 1, step: 1 };
     const attributes = new Map([['class', { type: 'numberText', numbers, scipen: 0, decimalMark: '.' }]]);
     assert.deepEqual(classesOf({ type: 'null', attributes }), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
