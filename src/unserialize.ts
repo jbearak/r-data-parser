@@ -730,7 +730,8 @@ function compactValue(name: string, type: number | undefined, [state, info]: rea
             type: 'numberText',
             numbers: state,
             scipen: info?.type === 'integer' ? info.values[0] ?? 0 : 0,
-            decimalMark: mark?.type === 'character' ? mark.values[0] ?? '.' : '.',
+            // R uses no more of it, and it is written into every number.
+            decimalMark: mark?.type === 'character' ? mark.values[0]?.slice(0, 9) ?? '.' : '.',
         };
     }
     // R's own wrappers pair the vector with notes on it. A package's class, as

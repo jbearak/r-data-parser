@@ -102,6 +102,12 @@ test('reads a class whose names R left as numbers', () => {
     assert.deepEqual(classesOf({ type: 'null', attributes }), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
 });
 
+test('writes no more of a decimal mark than R does', () => {
+    const long = Buffer.from(bytesOf('mark.rds')).toString('latin1').replace('\n2\n$&\n', () => `\n${1e6}\n${'$'.repeat(1e6)}\n`);
+    const { value } = readRData(Buffer.from(long, 'latin1')).objects[0];
+    assert.deepEqual([0, 1].map((index) => textAt(value, index)), ['1$$$$$$$$$5', '-2$$$$$$$$$25']);
+});
+
 test('reads code nested thousands deep', () => {
     const deep = words(21, 0, ...Array.from({ length: 5000 }, () => [254, 1, 21]).flat(), 254, 0);
     assert.equal(readRData(deep).objects[0].value.kind, 'function');

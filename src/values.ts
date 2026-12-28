@@ -132,7 +132,7 @@ export function textAt(vector: RCharacter | RNumberText, index: number): string 
     }
     if (numbers.type === 'double' && isNA(numbers.values, index)) return null;
     const text = numberText(number, scipen);
-    return decimalMark === '.' ? text : text.replace('.', decimalMark);
+    return decimalMark === '.' ? text : text.replace('.', () => decimalMark);
 }
 
 /** The low half of a double's bits, where R marks `NA` with 1954. */

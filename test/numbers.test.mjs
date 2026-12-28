@@ -17,6 +17,7 @@ test('writes numbers as C does', () => {
     assert.equal(formatExponential(-1e-300, 1), '-1.0e-300');
     assert.deepEqual([1e-5, 0.0001, 100000, 1e15, 0.1, -0].map((value) => formatG(value, 15)), ['1e-05', '0.0001', '100000', '1e+15', '0.1', '-0']);
     assert.equal(formatG(0.1, 17), '0.10000000000000001');
+    assert.equal(formatG(2 ** -144, 101), `${String(5n ** 144n).replace(/^./u, '$&.')}e-44`);
     // Exactly halfway at 15 digits: to the even one, down and up
     assert.deepEqual([100000000000000.5, 100000000000001.5].map((value) => formatG(value, 15)), ['100000000000000', '100000000000002']);
     assert.deepEqual([2.5, 3.5, 0.375, 99.5].map((value) => formatG(value, value < 10 && value > 1 ? 1 : 2)), ['2', '4', '0.38', '1e+02']);

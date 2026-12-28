@@ -9,7 +9,7 @@ function halfToEven(write: (digits: number) => string, digits: number): string {
     const rounded = write(digits);
     if (lastDigit(rounded) % 2 === 0) return rounded;
     // From exactly a half, the next digit is a 5. Few are, and all the digits take longer to write.
-    if (lastDigit(write(digits + 1)) !== 5) return rounded;
+    if (lastDigit(write(Math.min(100, digits + 1))) !== 5) return rounded;
     // A double as near to a half as this many digits is one.
     const [more, exponent = ''] = write(Math.min(100, digits + 30)).split('e');
     // 9.5 made 1e+1 is even already: 10, not 9.
@@ -69,7 +69,7 @@ function manyDecimals(size: number, decimals: number): string {
     return `${digits.slice(0, -decimals)}.${digits.slice(-decimals)}`;
 }
 
-/** C's `%.<digits>g`, with R's names for what is not finite: `1.5`, `1e+22`. */
+/** C's `%.<digits>g`, with R's names for what is not finite: `1.5`, `1e+22`. At most 71 digits. */
 export function formatG(value: number, digits: number): string {
     if (!Number.isFinite(value)) return notFinite(value);
     const count = Math.max(1, digits);
@@ -82,7 +82,7 @@ function parts(value: number, count: number): { mantissa: string; exponent: numb
     const written = formatExponential(value, count - 1);
     const at = written.indexOf('e');
     let end = at;
-    if (count > 1) {
+    if (written.includes('.')) {
         while (written[end - 1] === '0') end--;
         if (written[end - 1] === '.') end--;
     }
