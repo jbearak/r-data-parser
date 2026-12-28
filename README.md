@@ -20,7 +20,7 @@ It needs Node 22.2 or later, or Bun.
 
 ```ts
 import { readFileSync } from 'node:fs';
-import { classesOf, isVector, readRData } from '@jbearak/r-data-parser';
+import { classesOf, readRData } from '@jbearak/r-data-parser';
 
 const { objects } = readRData(readFileSync('survey.rds'));
 const [{ value }] = objects;
