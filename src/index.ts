@@ -1,4 +1,4 @@
-import type { Buffer } from 'node:buffer';
+import { type Buffer, constants } from 'node:buffer';
 import { decompress, decompressAsync } from './decompress';
 import { run, runInSlices, timedPause } from './task';
 import { unserialize } from './unserialize';
@@ -54,16 +54,18 @@ export interface RDataFile {
 }
 
 const MAX_BYTES = 1024 * 1024 * 1024;
+/** The limit asked for, which can be no more than a buffer holds. */
+const limitOf = ({ maxBytes = MAX_BYTES }: ReadOptions) => Math.min(maxBytes, constants.MAX_LENGTH);
 
 const parse = (bytes: Buffer, { keep = 'all' }: ReadOptions) => unserialize(bytes, keep === 'tables');
 
 /** Read an .rds or .rda file's bytes. Throws an `RDataError` when they cannot be read. */
 export function readRData(file: Uint8Array, options: ReadOptions = {}): RDataFile {
-    return run(parse(decompress(file, options.maxBytes ?? MAX_BYTES), options));
+    return run(parse(decompress(file, limitOf(options)), options));
 }
 
 /** As `readRData`, but letting other events in as it goes. */
 export async function readRDataAsync(file: Uint8Array, options: AsyncReadOptions = {}): Promise<RDataFile> {
     const pause = options.pause ?? timedPause();
-    return runInSlices(parse(await decompressAsync(file, options.maxBytes ?? MAX_BYTES, pause), options), pause);
+    return runInSlices(parse(await decompressAsync(file, limitOf(options), pause), options), pause);
 }

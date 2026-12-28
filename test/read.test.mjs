@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import * as zlib from 'node:zlib';
 import {
     classesOf, isNA, naTag, numberAt, RDataError, readRData, readRDataAsync, textAt, vectorLength,
 } from '../dist/index.js';
@@ -10,6 +10,17 @@ import { describe } from './describe.mjs';
 // Written by R: see fixtures/make.R.
 const folder = new URL('fixtures/', import.meta.url);
 const bytesOf = (name) => new Uint8Array(readFileSync(new URL(name, folder)));
+const { gunzipSync, gzipSync } = zlib;
+// Node reads it from 22.15.
+const hasZstd = typeof zlib.zstdDecompressSync === 'function';
+/** A file of 32-bit numbers, as R writes most of what is in one. */
+const words = (...numbers) => {
+    const bytes = Buffer.alloc(14 + 4 * numbers.length);
+    bytes.write('X\n', 'latin1');
+    bytes.writeInt32BE(2, 2);
+    numbers.forEach((number, at) => bytes.writeInt32BE(number, 14 + 4 * at));
+    return bytes;
+};
 
 /** The error `call` ends with, which must be an RDataError. */
 function refusal(call) {
@@ -24,7 +35,7 @@ function refusal(call) {
 
 for (const line of readFileSync(new URL('expected.jsonl', folder), 'utf8').trim().split('\n')) {
     const { file, objects } = JSON.parse(line);
-    test(`reads ${file} as R does, at once and in slices`, async () => {
+    test(`reads ${file} as R does, at once and in slices`, { skip: file === 'types_zstd.rds' && !hasZstd }, async () => {
         const read = readRData(bytesOf(file));
         assert.equal(read.format, file.slice(-3));
         assert.deepEqual(read.objects.map(({ name, value }) => ({ name, value: describe(value) })), objects);
@@ -74,6 +85,18 @@ test('reads objects nested thousands deep', () => {
     assert.equal(numberAt(value, 0), 1);
 });
 
+test('reads code nested thousands deep', () => {
+    const deep = words(21, 0, ...Array.from({ length: 5000 }, () => [254, 1, 21]).flat(), 254, 0);
+    assert.equal(readRData(deep).objects[0].value.kind, 'function');
+});
+
+test('pauses among many short lists', async () => {
+    const lists = words(19, 200, ...Array.from({ length: 200 }, () => [19, 200, ...Array(200).fill(254)]).flat());
+    let pauses = 0;
+    await readRDataAsync(lists, { pause: () => { pauses++; } });
+    assert.ok(pauses >= 4, `${pauses} pauses`);
+});
+
 test('tells missing numbers apart', () => {
     const { value } = readRData(bytesOf('types_gzip.rds')).objects[0];
     const names = value.attributes.get('names').values;
@@ -108,9 +131,11 @@ test('says why a file cannot be read', () => {
     assert.deepEqual(why(new Uint8Array()), ['not-r-data', 'it is not a file saveRDS() or save() wrote']);
     assert.equal(why(Buffer.from('B\n\0\0\0\0'))[0], 'unsupported');
     assert.equal(why(Buffer.from('RDX1\n'))[0], 'unsupported');
-    for (const name of ['long_xz.rds', 'long_bzip2.rds', 'long_gzip', 'types_zstd.rds', 'types_plain.rds']) {
+    if (!hasZstd) assert.deepEqual(why(bytesOf('types_zstd.rds')), ['unsupported', 'it is compressed with zstd, which is not supported here']);
+    for (const name of ['long_xz.rds', 'long_bzip2.rds', 'long_gzip', 'types_plain.rds', ...(hasZstd ? ['types_zstd.rds'] : [])]) {
         const bytes = name === 'long_gzip' ? gzipSync(Buffer.alloc(200_000)) : bytesOf(name);
         assert.deepEqual(why(bytes, { maxBytes: 1000 }), ['too-large', 'it holds more than 0 MiB once decompressed'], name);
+        assert.equal(refusal(() => readRData(bytes, { maxBytes: Infinity }))?.code, name === 'long_gzip' ? 'not-r-data' : undefined, name);
     }
 });
 

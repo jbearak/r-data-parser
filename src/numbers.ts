@@ -9,7 +9,9 @@ function halfToEven(write: (digits: number) => string, digits: number): string {
     const [rounded, exponent = ''] = write(digits).split('e');
     if (Number(rounded[rounded.length - 1]) % 2 === 0) return write(digits);
     // A double as near to a half as this many digits is one.
-    const more = write(Math.min(100, digits + 30)).split('e')[0];
+    const [more, moreExponent = ''] = write(Math.min(100, digits + 30)).split('e');
+    // 9.5 made 1e+1 is even already: 10, not 9.
+    if (moreExponent !== exponent) return write(digits);
     const point = more.indexOf('.');
     if (!/^50*$/u.test(more.slice(point + 1 + digits))) return write(digits);
     return more.slice(0, digits === 0 ? point : point + 1 + digits) + (exponent === '' ? '' : `e${exponent}`);
@@ -35,7 +37,8 @@ export function formatFixed(value: number, decimals: number): string {
     const size = Math.abs(value);
     // From 1e21, toFixed() writes an exponent.
     if (size >= 1e21) return `${sign(value)}${BigInt(size)}${decimals > 0 ? `.${'0'.repeat(decimals)}` : ''}`;
-    if (decimals <= 100) return sign(value) + halfToEven((count) => size.toFixed(count), decimals);
+    // Past 70, halfToEven() cannot see enough digits after them.
+    if (decimals <= 70) return sign(value) + halfToEven((count) => size.toFixed(count), decimals);
     return sign(value) + manyDecimals(size, decimals);
 }
 

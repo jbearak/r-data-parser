@@ -40,7 +40,7 @@ dressed <- function(x) {
     if (n > 3) array(x, c(1, 1, n)) else x)
 }
 other <- function() switch(sample.int(12, 1), NULL, quote(f(x, y = 2)), y ~ x + z, function(a, b = 2) a + b, sum, globalenv(),
-  new.env(), as.name("sym"), expression(a, b + 1), pairlist(a = 1, 2, b = "c"), compiler::cmpfun(function(x) { for (i in x) x <- x + i; x }),
+  new.env(), as.name("sym"), expression(a, b + 1), structure(pairlist(a = 1, 2, b = "c"), label = if (maybe()) "L", class = if (maybe()) "odd"), compiler::cmpfun(function(x) { for (i in x) x <- x + i; x }),
   lm(mpg ~ wt, mtcars))
 setClass("Shape", representation(sides = "numeric", name = "character"))
 setClass("Listed", contains = "list", representation(note = "character"))

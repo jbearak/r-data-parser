@@ -27,20 +27,22 @@ describe <- function(x) {
   if (missing(x)) return('{"type":"null"}')
   type <- typeof(x)
   bare <- function(type) paste0('{"type":"', type, '"}')
-  if (type %in% c("closure", "builtin", "special")) return(bare("function"))
   if (type == "environment") return(bare("environment"))
-  if (type %in% c("language", "expression", "promise")) return(bare("language"))
   if (type %in% c("externalptr", "weakref")) return(bare("pointer"))
   if (type == "NULL") return(bare("null"))
   if (type == "symbol") return(paste0('{"type":"symbol","name":', text(as.character(x)), "}"))
   kept <- attributes(x)
-  # Not the names a one-dimensional array or a pairlist only seems to have
-  if (type == "pairlist") {
-    tags <- names(x)
-    return(paste0('{"type":"pairlist","tags":', texts(if (is.null(tags)) rep("", length(x)) else tags), ',"values":', items(as.list(x)), "}"))
-  }
+  # Not the names that are a pairlist's or a call's tags
+  if (type %in% c("pairlist", "language")) kept$names <- NULL
   if (is.data.frame(x)) kept$row.names <- .row_names_info(x, 0L)
   if (type %in% c("S4", "object") || isS4(x) && type != "list") value <- '"type":"s4"'
+  else if (type %in% c("closure", "builtin", "special")) value <- '"type":"function"'
+  else if (type %in% c("language", "expression", "promise")) value <- '"type":"language"'
+  else if (type == "pairlist") {
+    tags <- names(x)
+    plain <- lapply(seq_along(x), function(i) x[[i]])
+    value <- paste0('"type":"pairlist","tags":', texts(if (is.null(tags)) rep("", length(x)) else tags), ',"values":', items(plain))
+  }
   else if (type == "list") value <- paste0('"type":"list","values":', items(unclass(x)))
   else if (type == "character") value <- paste0('"type":"character","length":', length(x), ',"values":', strings(as.vector(unclass(x))))
   else value <- paste0('"type":"', type, '","length":', length(x), ',"values":', numbers(as.vector(unclass(x))))

@@ -95,6 +95,8 @@ class Unserializer {
     private keptObjects = 0;
     private keptStrings = 0;
     private keptAttributeStrings = 0;
+    /** Items read, whether kept or not. */
+    private items = 0;
     /** The last long vector of strings kept for an attribute, by length: split() repeats a factor's levels in every part. */
     private readonly longAttributes = new Map<number, readonly (string | null)[]>();
     /** The file's encoding, when it is unknown and some of its text needed it. */
@@ -379,6 +381,7 @@ class Unserializer {
             if (depth > MAX_DEPTH) throw tooDeep();
             return (yield this.item(depth, role, true)) as RValue;
         }
+        if (++this.items % ITEMS_PER_CHECKPOINT === 0) yield;
         const skip = role === 'skip';
         const flags = this.integer();
         const type = flags & 0xff;
@@ -421,7 +424,7 @@ class Unserializer {
             case 5: // promise
             case 6: // call
             case 17: // ...
-                return yield* this.pairs(flags, inner, type === 2 ? role : 'skip');
+                return yield* this.pairs(flags, inner, type === 2 ? role : 'skip', role === 'all');
             case 238:
                 return yield* this.compact(inner, role);
         }
@@ -479,7 +482,6 @@ class Unserializer {
                     const keep = itemRole === 'all' || (itemRole !== 'skip' && index < MAX_TABLE_LIST_ITEMS && this.keptObjects < MAX_OBJECTS);
                     const item = yield* this.item(inner, keep ? itemRole : 'skip');
                     if (keep) values.push(item);
-                    if ((index + 1) % ITEMS_PER_CHECKPOINT === 0) yield;
                 }
                 value = type === 19 ? { type: 'list', length, values } : LANGUAGE;
                 break;
@@ -516,13 +518,17 @@ class Unserializer {
         return attributes === undefined ? value : { ...value, attributes };
     }
 
-    /** A linked list, read along its links rather than into them. */
-    private *pairs(firstFlags: number, depth: number, role: Role): Task<RValue> {
+    /** A linked list, read along its links rather than into them; `whole` keeps its attributes. */
+    private *pairs(firstFlags: number, depth: number, role: Role, whole: boolean): Task<RValue> {
         const tags: (string | undefined)[] = [];
         const values: RValue[] = [];
         const firstType = firstFlags & 0xff;
-        for (let flags = firstFlags, links = 1; ; links++) {
-            if ((flags & HAS_ATTRIBUTES) !== 0) yield* this.attributes(depth, 'skip');
+        let attributes: RAttributes | undefined;
+        for (let flags = firstFlags, first = true; ; first = false) {
+            // The first link's are the list's.
+            const kept = first && whole;
+            const own = (flags & HAS_ATTRIBUTES) === 0 ? undefined : yield* this.attributes(depth, kept ? 'all' : 'skip');
+            if (kept) attributes = own;
             const tag = (flags & HAS_TAG) !== 0 ? yield* this.item(depth, 'skip') : undefined;
             const name = tag?.type === 'symbol' ? tag.name : undefined;
             const keep = role === 'links' ? KEPT_ATTRIBUTES.has(name)
@@ -539,11 +545,9 @@ class Unserializer {
                 break;
             }
             flags = this.integer();
-            if (links % ITEMS_PER_CHECKPOINT === 0) yield;
         }
-        if (firstType === 3) return FUNCTION;
-        if (firstType !== 2) return LANGUAGE;
-        return { type: 'pairlist', tags, values };
+        const value: RValue = firstType === 3 ? FUNCTION : firstType !== 2 ? LANGUAGE : { type: 'pairlist', tags, values };
+        return attributes === undefined ? value : { ...value, attributes };
     }
 
     /** The flags of the next item, which stays to be read. */
@@ -602,7 +606,12 @@ class Unserializer {
         return [yield* this.item(depth, role), yield* this.item(depth, role === 'skip' ? 'skip' : 'attribute')];
     }
 
-    private *bytecode(depth: number): Task<void> {
+    private *bytecode(depth: number, onNewStack = false): Task<void> {
+        if (depth % DEPTH_PER_STACK === 0 && !onNewStack) {
+            if (depth > MAX_DEPTH) throw tooDeep();
+            yield this.bytecode(depth, true);
+            return;
+        }
         yield* this.item(depth, 'skip');
         for (let count = this.integer(); count > 0; count--) {
             const type = this.integer();

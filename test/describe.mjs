@@ -43,13 +43,11 @@ function vector(value) {
 }
 
 export function describe(value) {
-    if (value.type === 'other' && value.kind !== 's4') return { type: value.kind };
+    if (value.type === 'other' && ['environment', 'pointer', 'unknown'].includes(value.kind)) return { type: value.kind };
     if (value.type === 'null') return { type: 'null' };
     if (value.type === 'symbol') return { type: 'symbol', name: value.name };
-    if (value.type === 'pairlist') {
-        return { type: 'pairlist', tags: value.tags.map((tag) => tag ?? ''), values: value.values.map(describe) };
-    }
-    const said = value.type === 'other' ? { type: 's4' }
+    const said = value.type === 'other' ? { type: value.kind }
+        : value.type === 'pairlist' ? { type: 'pairlist', tags: value.tags.map((tag) => tag ?? ''), values: value.values.map(describe) }
         : isVector(value) ? vector(value)
             : { type: 'list', values: value.values.map(describe) };
     if (value.attributes?.size > 0) {

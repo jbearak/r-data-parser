@@ -1,5 +1,5 @@
 // The compressions R's saveRDS() and save() write. Node decompresses gzip and
-// zstd; bzip2 (what usethis::useData writes) and xz are decoded here.
+// zstd; bzip2 (what usethis::use_data writes) and xz are decoded here.
 import { Buffer } from 'node:buffer';
 import * as zlib from 'node:zlib';
 import { RDataError } from './error';
