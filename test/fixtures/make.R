@@ -112,6 +112,9 @@ everything <- list(
 )
 second <- "b"
 save(everything, second, file = "everything.rda")
+holder <- new.env(parent = emptyenv())
+holder$object <- everything$object
+saveRDS(list(holder, everything$object), "held.rds")
 inside <- 1
 for (i in 1:5000) inside <- list(inside)
 saveRDS(inside, "inside.rds")

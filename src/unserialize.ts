@@ -103,7 +103,8 @@ class Unserializer {
     unknownEncoding: string | undefined;
     private unknownName: string | undefined;
 
-    constructor(private readonly bytes: Buffer, start: number) {
+    /** `tablesOnly` as `unserialize` has it. */
+    constructor(private readonly bytes: Buffer, start: number, private readonly tablesOnly: boolean) {
         const format = bytes.toString('latin1', start, start + 2);
         if (format !== 'X\n' && format !== 'A\n') {
             throw format === 'B\n'
@@ -419,7 +420,8 @@ class Unserializer {
                 const reference = this.references.length;
                 this.refer(ENVIRONMENT);
                 for (let part = 0; part < 3; part++) yield* this.item(inner, 'skip');
-                const attributes = yield* this.attributes(inner, role === 'all' ? 'all' : 'skip');
+                // Though it is skipped here, as inside another environment: what is kept may refer to it.
+                const attributes = yield* this.attributes(inner, this.tablesOnly ? 'skip' : 'all');
                 if (attributes === undefined) return ENVIRONMENT;
                 return this.references[reference] = { ...ENVIRONMENT, attributes };
             }
@@ -750,7 +752,7 @@ export function* unserialize(bytes: Buffer, tablesOnly: boolean): Task<Unseriali
     if (header !== null && (header[1] === 'B' || header[2] === '1')) {
         throw new RDataError('unsupported', 'it was saved by a version of R too old to read');
     }
-    const reader = new Unserializer(bytes, header === null ? 0 : 5);
+    const reader = new Unserializer(bytes, header === null ? 0 : 5, tablesOnly);
     const value = yield* reader.read(!tablesOnly ? 'all' : header !== null ? 'named' : 'object');
     const { unknownEncoding } = reader;
     if (header === null) return { format: 'rds', objects: [{ name: '', value }], unknownEncoding };

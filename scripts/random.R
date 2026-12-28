@@ -40,8 +40,10 @@ dressed <- function(x) {
     if (n > 3) array(x, c(1, 1, n)) else x)
 }
 other <- function() switch(sample.int(12, 1), NULL, quote(f(x, y = 2)), y ~ x + z, function(a, b = 2) a + b, sum, globalenv(),
-  if (maybe()) new.env() else structure(new.env(), class = "R6"), as.name("sym"), expression(a, b + 1), structure(pairlist(a = 1, 2, b = "c"), label = if (maybe()) "L", class = if (maybe()) "odd"), compiler::cmpfun(function(x) { for (i in x) x <- x + i; x }),
+  if (maybe()) one(held) else local({ e <- new.env(); e$inside <- one(held); e }), as.name("sym"), expression(a, b + 1), structure(pairlist(a = 1, 2, b = "c"), label = if (maybe()) "L", class = if (maybe()) "odd"), compiler::cmpfun(function(x) { for (i in x) x <- x + i; x }),
   lm(mpg ~ wt, mtcars))
+# Shared by what is in a file, which then refers to one it has already
+held <- list(new.env(), structure(new.env(), class = "R6"), structure(new.env(), class = "other"))
 setClass("Shape", representation(sides = "numeric", name = "character"))
 setClass("Listed", contains = "list", representation(note = "character"))
 s4 <- function() if (maybe()) new("Shape", sides = rnorm(3), name = word()) else new("Listed", list(1, "b"), note = word())

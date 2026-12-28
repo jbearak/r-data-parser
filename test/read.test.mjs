@@ -85,6 +85,11 @@ test('reads objects nested thousands deep', () => {
     assert.equal(numberAt(value, 0), 1);
 });
 
+test('keeps the class of an environment first met inside another', () => {
+    const { value } = readRData(bytesOf('held.rds')).objects[0];
+    assert.deepEqual(value.values.map((one) => [one.kind, classesOf(one)]), [['environment', []], ['environment', ['R6']]]);
+});
+
 test('reads code nested thousands deep', () => {
     const deep = words(21, 0, ...Array.from({ length: 5000 }, () => [254, 1, 21]).flat(), 254, 0);
     assert.equal(readRData(deep).objects[0].value.kind, 'function');
