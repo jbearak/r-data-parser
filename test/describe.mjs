@@ -43,7 +43,7 @@ function vector(value) {
 }
 
 export function describe(value) {
-    if (value.type === 'other' && ['environment', 'pointer', 'unknown'].includes(value.kind)) return { type: value.kind };
+    if (value.type === 'other' && ['pointer', 'unknown'].includes(value.kind)) return { type: value.kind };
     if (value.type === 'null') return { type: 'null' };
     if (value.type === 'symbol') return { type: 'symbol', name: value.name };
     const said = value.type === 'other' ? { type: value.kind }

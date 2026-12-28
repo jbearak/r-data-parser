@@ -41,7 +41,7 @@ Both take these options:
 
 | Option | What it does |
 | --- | --- |
-| `keep: 'tables'` | Keeps only data frames and matrices, on their own or in a plain list. Of anything else you get its type, class and dimensions. This is for files that hold more than fits in memory beside a table. |
+| `keep: 'tables'` | Keeps data frames and matrices, on their own or in a plain list, for files that hold more than fits in memory beside them. Of anything else, count only on its type, and on the class and dimensions of a vector or a list: its values may be left out. |
 | `maxBytes` | The most bytes the file may hold once decompressed. 1 GiB unless given. |
 
 ### What you get

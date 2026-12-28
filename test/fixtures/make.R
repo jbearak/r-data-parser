@@ -106,7 +106,7 @@ everything <- list(
   nested = list(a = list(b = list(c = 1:3, d = "deep")), 2), named = c(low = 0.5, high = 1.5),
   counts = table(g = c("x", "y", "y"), h = c("m", "m", "f")), cube = array(1:8, c(2, 2, 2)),
   none = NULL, "function" = f, formula = y ~ x + z, call = quote(f(x)), code = expression(a, b + 1),
-  env = env, symbol = as.name("sym"), pairs = structure(pairlist(a = 1, 2, b = "c"), label = "L"),
+  env = env, object = structure(new.env(), class = "R6"), symbol = as.name("sym"), pairs = structure(pairlist(a = 1, 2, b = "c"), label = "L"),
   s4 = new("Shape", rings = list(1), area = 2), listed = new("Listed", list(1, "b"), note = "n"),
   model = t.test(1:10), when = as.POSIXlt("2024-03-01 09:00:00", tz = "UTC"), missing = c(NA_real_, NaN)
 )

@@ -414,11 +414,15 @@ class Unserializer {
                 this.integer();
                 yield* this.strings('skip');
                 return this.refer(ENVIRONMENT);
-            case 4:
+            case 4: {
                 this.integer();
+                const reference = this.references.length;
                 this.refer(ENVIRONMENT);
-                for (let part = 0; part < 4; part++) yield* this.item(inner, 'skip');
-                return ENVIRONMENT;
+                for (let part = 0; part < 3; part++) yield* this.item(inner, 'skip');
+                const attributes = yield* this.attributes(inner, role === 'all' ? 'all' : 'skip');
+                if (attributes === undefined) return ENVIRONMENT;
+                return this.references[reference] = { ...ENVIRONMENT, attributes };
+            }
             case 2: // pairlist
             case 3: // function
             case 5: // promise

@@ -27,7 +27,8 @@ describe <- function(x) {
   if (missing(x)) return('{"type":"null"}')
   type <- typeof(x)
   bare <- function(type) paste0('{"type":"', type, '"}')
-  if (type == "environment") return(bare("environment"))
+  # Not those that a file only names, as a package's
+  if (type == "environment" && nzchar(environmentName(x))) return(bare("environment"))
   if (type %in% c("externalptr", "weakref")) return(bare("pointer"))
   if (type == "NULL") return(bare("null"))
   if (type == "symbol") return(paste0('{"type":"symbol","name":', text(as.character(x)), "}"))
@@ -36,6 +37,7 @@ describe <- function(x) {
   if (type %in% c("pairlist", "language")) kept$names <- NULL
   if (is.data.frame(x)) kept$row.names <- .row_names_info(x, 0L)
   if (type %in% c("S4", "object") || isS4(x) && type != "list") value <- '"type":"s4"'
+  else if (type == "environment") value <- '"type":"environment"'
   else if (type %in% c("closure", "builtin", "special")) value <- '"type":"function"'
   else if (type %in% c("language", "expression", "promise")) value <- '"type":"language"'
   else if (type == "pairlist") {

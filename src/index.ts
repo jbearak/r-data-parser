@@ -19,9 +19,10 @@ export interface ReadOptions {
      * that holds too many objects or strings to keep.
      *
      * `tables` keeps data frames and matrices, those in a plain list too, with
-     * the attributes that say how they show. Of anything else it keeps the
-     * type, class and dimensions, with no values, so that a table beside a
-     * great many objects can be read. Limits then drop what is past them:
+     * the attributes that say how they show, so that a table beside a great
+     * many objects can be read. Of anything else, count only on its type, and
+     * on the class and dimensions of a vector or a list: its values may be
+     * left out. Limits then drop what is past them:
      * a list can have fewer `values` than its `length`, and strings can be an
      * `other` value of kind `dropped`.
      */
