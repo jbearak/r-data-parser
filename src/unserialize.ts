@@ -662,7 +662,9 @@ const ESCAPES: ReadonlyMap<number, number> = new Map(
 
 function hasClass(attributes: RAttributes | undefined, name?: string): boolean {
     const classes = attributes?.get('class');
-    return classes?.type === 'character' && (name === undefined || classes.values.includes(name));
+    // One that R left as numbers names no class this looks for.
+    if (name === undefined) return classes?.type === 'character' || classes?.type === 'numberText';
+    return classes?.type === 'character' && classes.values.includes(name);
 }
 
 /**

@@ -153,8 +153,17 @@ export function naTag(values: Float64Array, index: number): string | undefined {
     return letter >= 0x61 && letter <= 0x7a ? String.fromCharCode(letter) : undefined;
 }
 
-/** The names in a value's `class` attribute, or none: a plain vector's implicit class is not stored. */
+/** The most names read of a class that R left as numbers, which a few bytes can make very many of. */
+const MAX_NUMBER_CLASSES = 10;
+
+/**
+ * The names in a value's `class` attribute, or none: a plain vector's implicit class is not stored.
+ * Of names that R left as numbers, as in `class(x) <- as.character(1:2)`, the first 10.
+ */
 export function classesOf(value: RValue): readonly string[] {
     const classes = value.attributes?.get('class');
-    return classes?.type === 'character' ? classes.values.filter((name) => name !== null) : [];
+    if (classes?.type !== 'character' && classes?.type !== 'numberText') return [];
+    const names = classes.type === 'character' ? classes.values
+        : Array.from({ length: Math.min(vectorLength(classes), MAX_NUMBER_CLASSES) }, (_, index) => textAt(classes, index));
+    return names.filter((name) => name !== null);
 }

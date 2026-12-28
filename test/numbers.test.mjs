@@ -17,6 +17,10 @@ test('writes numbers as C does', () => {
     assert.equal(formatExponential(-1e-300, 1), '-1.0e-300');
     assert.deepEqual([1e-5, 0.0001, 100000, 1e15, 0.1, -0].map((value) => formatG(value, 15)), ['1e-05', '0.0001', '100000', '1e+15', '0.1', '-0']);
     assert.equal(formatG(0.1, 17), '0.10000000000000001');
+    // Exactly halfway at 15 digits: to the even one, down and up
+    assert.deepEqual([100000000000000.5, 100000000000001.5].map((value) => formatG(value, 15)), ['100000000000000', '100000000000002']);
+    assert.deepEqual([2.5, 3.5, 0.375, 99.5].map((value) => formatG(value, value < 10 && value > 1 ? 1 : 2)), ['2', '4', '0.38', '1e+02']);
+    assert.deepEqual([1234567890123456789, 5e-324, 1e-4].map((value) => formatG(value, 17)), ['1.2345678901234568e+18', '4.9406564584124654e-324', '0.0001']);
     assert.deepEqual([NaN, Infinity, -Infinity].map((value) => formatG(value, 3)), ['NaN', 'Inf', '-Inf']);
 });
 

@@ -90,6 +90,18 @@ test('keeps the class of an environment first met inside another', () => {
     assert.deepEqual(value.values.map((one) => [one.kind, classesOf(one)]), [['environment', []], ['environment', ['R6']]]);
 });
 
+test('reads a class whose names R left as numbers', () => {
+    const read = (keep) => readRData(bytesOf('class_of_numbers.rds'), { keep }).objects[0].value;
+    assert.deepEqual(classesOf(read('all')), ['1', '2']);
+    // As any list with a class, it is no list of tables.
+    assert.deepEqual(classesOf(read('tables')), ['1', '2']);
+    assert.equal(read('tables').values.length, 0);
+    // However many it says it has
+    const numbers = { type: 'sequence', of: 'integer', length: 2 ** 40, start: 1, step: 1 };
+    const attributes = new Map([['class', { type: 'numberText', numbers, scipen: 0, decimalMark: '.' }]]);
+    assert.deepEqual(classesOf({ type: 'null', attributes }), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+});
+
 test('reads code nested thousands deep', () => {
     const deep = words(21, 0, ...Array.from({ length: 5000 }, () => [254, 1, 21]).flat(), 254, 0);
     assert.equal(readRData(deep).objects[0].value.kind, 'function');

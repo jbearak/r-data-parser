@@ -63,6 +63,8 @@ save(rows, subset, renumbered, file = "rows.rda")
 saveRDS(data.frame(g = structure(c(1L, 2L, NA), levels = c("red", NA), class = "factor")), "na_level.rds")
 saveRDS(list(first = cars, second = grid, 7, cars), "list.rds")
 saveRDS(model, "model.rds")
+# A class that R keeps as the numbers its names are made from
+saveRDS(structure(list(matrix(1:4, 2)), class = as.character(1:2)), "class_of_numbers.rds")
 saveRDS(data.frame(), "empty.rds")
 
 # Vectors R or arrow keeps in a form of its own (ALTREP).
