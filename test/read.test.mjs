@@ -90,6 +90,26 @@ test('keeps the class of an environment first met inside another', () => {
     assert.deepEqual(value.values.map((one) => [one.kind, classesOf(one)]), [['environment', []], ['environment', ['R6']]]);
 });
 
+test('reads a class whose names R left as numbers', () => {
+    const read = (keep) => readRData(bytesOf('class_of_numbers.rds'), { keep }).objects[0].value;
+    assert.deepEqual(classesOf(read('all')), ['1', '2']);
+    // As any list with a class, it is no list of tables.
+    assert.deepEqual(classesOf(read('tables')), ['1', '2']);
+    assert.equal(read('tables').values.length, 0);
+    // However many it has
+    const many = new Map([['class', { type: 'character', values: Array(2_000_000).fill('a') }]]);
+    assert.equal(classesOf({ type: 'null', attributes: many }).length, 1000);
+    const numbers = { type: 'sequence', of: 'integer', length: 2 ** 40, start: 1, step: 1 };
+    const attributes = new Map([['class', { type: 'numberText', numbers, scipen: 0, decimalMark: '.' }]]);
+    assert.deepEqual(classesOf({ type: 'null', attributes }), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+});
+
+test('writes no more of a decimal mark than R does', () => {
+    const long = Buffer.from(bytesOf('mark.rds')).toString('latin1').replace('\n2\n$&\n', () => `\n${1e6}\n${'$'.repeat(1e6)}\n`);
+    const { value } = readRData(Buffer.from(long, 'latin1')).objects[0];
+    assert.deepEqual([0, 1].map((index) => textAt(value, index)), ['1$$$$$$$$$5', '-2$$$$$$$$$25']);
+});
+
 test('reads code nested thousands deep', () => {
     const deep = words(21, 0, ...Array.from({ length: 5000 }, () => [254, 1, 21]).flat(), 254, 0);
     assert.equal(readRData(deep).objects[0].value.kind, 'function');

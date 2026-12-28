@@ -1,6 +1,6 @@
 {
   "name": "@jbearak/r-data-parser",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Read R data files (.rds and .rda) in Node, without R",
   "license": "GPL-3.0-only",
   "repository": {

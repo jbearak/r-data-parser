@@ -63,6 +63,14 @@ save(rows, subset, renumbered, file = "rows.rda")
 saveRDS(data.frame(g = structure(c(1L, 2L, NA), levels = c("red", NA), class = "factor")), "na_level.rds")
 saveRDS(list(first = cars, second = grid, 7, cars), "list.rds")
 saveRDS(model, "model.rds")
+# A class that R keeps as the numbers its names are made from
+saveRDS(structure(list(matrix(1:4, 2)), class = as.character(1:2)), "class_of_numbers.rds")
+# A decimal mark, of which R warns
+suppressWarnings(options(OutDec = "$&"))
+saveRDS(as.character(c(1.5, -2.25)), "mark.rds", ascii = TRUE, compress = FALSE)
+suppressWarnings(options(OutDec = "\u20ac\u20ac\u20ac\u20ac"))
+saveRDS(as.character(c(1.5, -2.25)), "wide_mark.rds")
+options(OutDec = ".")
 saveRDS(data.frame(), "empty.rds")
 
 # Vectors R or arrow keeps in a form of its own (ALTREP).

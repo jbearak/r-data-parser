@@ -662,7 +662,9 @@ const ESCAPES: ReadonlyMap<number, number> = new Map(
 
 function hasClass(attributes: RAttributes | undefined, name?: string): boolean {
     const classes = attributes?.get('class');
-    return classes?.type === 'character' && (name === undefined || classes.values.includes(name));
+    // One that R left as numbers names no class this looks for.
+    if (name === undefined) return classes?.type === 'character' || classes?.type === 'numberText';
+    return classes?.type === 'character' && classes.values.includes(name);
 }
 
 /**
@@ -728,7 +730,8 @@ function compactValue(name: string, type: number | undefined, [state, info]: rea
             type: 'numberText',
             numbers: state,
             scipen: info?.type === 'integer' ? info.values[0] ?? 0 : 0,
-            decimalMark: mark?.type === 'character' ? mark.values[0] ?? '.' : '.',
+            // R uses 9 bytes of it at most, and it is written into every number.
+            decimalMark: Buffer.from((mark?.type === 'character' ? mark.values[0] : null)?.slice(0, 9) ?? '.').toString('utf8', 0, 9),
         };
     }
     // R's own wrappers pair the vector with notes on it. A package's class, as
